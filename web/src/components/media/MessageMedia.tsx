@@ -17,7 +17,7 @@ export function MessageMedia({ msg, onOpen }: { msg: Message; onOpen: (msg: Mess
     case 'photo':
       return <Photo msg={msg} onOpen={open} />;
     case 'video':
-      return <Video msg={msg} onOpen={open} />;
+      return msg.kind === 'document' ? <Document msg={msg} onOpen={open} /> : <Video msg={msg} onOpen={open} />;
     case 'animation':
       return <Animation msg={msg} onOpen={open} />;
     case 'voice':

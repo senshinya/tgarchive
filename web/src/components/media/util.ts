@@ -28,11 +28,11 @@ const IMAGE_DOCUMENT_MIMES = ['image/gif', 'image/jpeg', 'image/png', 'image/web
 /** Larger image files stay file rows rather than being pulled into the timeline. */
 export const IMAGE_DOCUMENT_MAX_BYTES = 20 * 1024 * 1024;
 
-/** How a message is shown: an image sent as a file (say a GIF Telegram did not convert) shows,
- * and opens in the viewer, as a photo. */
+/** The viewer kind for a message, including images and videos sent as files. */
 export function displayKind(msg: Message): MessageKind {
   if (msg.kind !== 'document') return msg.kind;
   const main = mainMedia(msg);
+  if (main?.mime.toLowerCase().startsWith('video/')) return 'video';
   return main && IMAGE_DOCUMENT_MIMES.includes(main.mime) && main.size <= IMAGE_DOCUMENT_MAX_BYTES ? 'photo' : msg.kind;
 }
 

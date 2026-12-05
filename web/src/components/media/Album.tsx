@@ -20,7 +20,7 @@ export function Album({ msgs, onOpen }: Props) {
       <div class="Album-list">
         {msgs.map((m) => (
           <div class="Album-list-item" key={m.id} data-message-id={m.id}>
-            {m.kind === 'audio' ? <Audio msg={m} /> : <Document msg={m} />}
+            {m.kind === 'audio' ? <Audio msg={m} /> : <Document msg={m} onOpen={() => onOpen(m)} />}
           </div>
         ))}
       </div>

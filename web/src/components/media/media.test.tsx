@@ -242,6 +242,34 @@ describe('cards', () => {
 });
 
 describe('Album and MessageMedia', () => {
+  const videoDocument = makeMessage({
+    id: 7,
+    kind: 'document',
+    media: [makeMedia({ id: 70, kind: 'document', mime: 'video/mp4', file_name: 'clip.MP4', size: 365_491_455 })],
+  });
+
+  it('opens a large MP4 document in the chat viewer without requesting a download', () => {
+    const onOpen = vi.fn();
+    const { container } = renderWithStore(<MessageMedia msg={videoDocument} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: '播放 clip.MP4' }));
+    expect(onOpen).toHaveBeenCalledWith(videoDocument);
+    expect(container.querySelector('a[download], video')).toBeNull();
+    expect(toViewerItems([videoDocument])).toEqual([expect.objectContaining({ mediaId: 70, kind: 'video', mime: 'video/mp4' })]);
+  });
+
+  it('opens a video document from a file album while keeping other attachments downloadable', () => {
+    const other = makeMessage({
+      id: 8,
+      kind: 'document',
+      media: [makeMedia({ id: 71, kind: 'document', mime: 'application/pdf', file_name: 'notes.pdf' })],
+    });
+    const onOpen = vi.fn();
+    renderWithStore(<Album msgs={[videoDocument, other]} onOpen={onOpen} />);
+    fireEvent.click(screen.getByRole('button', { name: '播放 clip.MP4' }));
+    expect(onOpen).toHaveBeenCalledWith(videoDocument);
+    expect(screen.getByRole('link', { name: '下载 notes.pdf' }).getAttribute('href')).toBe('/media/71?download=1');
+  });
+
   it('lays out photo albums as positioned tiles', () => {
     const msgs = [1, 2, 3].map((id) => photoMsg({ id, media: [makeMedia({ id: 100 + id, width: 900, height: 1600 })] }));
     const onOpen = vi.fn();

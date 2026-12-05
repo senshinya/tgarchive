@@ -1,15 +1,15 @@
-import { CircleAlert, Clock, Download } from 'lucide-preact';
+import { CircleAlert, Clock, Download, Play } from 'lucide-preact';
 import { mediaUrl } from '../../api/client';
 import type { Media, Message } from '../../api/types';
 import { fileColor, fileExtension, formatSize, kindLabel } from '../../lib/format';
 import { useStore } from '../../state/store';
 import { ProgressRing } from '../../ui/ProgressRing';
 import { RetryButton, inlineStatus, progressFraction } from './MediaStatus';
-import { mainMedia, readyThumb } from './util';
+import { displayKind, mainMedia, readyThumb } from './util';
 import './media.scss';
 
-/** File row: dog-eared extension tile (or thumbnail), name, size; downloads when archived. */
-export function Document({ msg, media }: { msg: Message; media?: Media }) {
+/** File row with playback for archived video documents. */
+export function Document({ msg, media, onOpen }: { msg: Message; media?: Media; onOpen?: () => void }) {
   const store = useStore();
   const main = media ?? mainMedia(msg);
   if (!main) return null;
@@ -17,6 +17,10 @@ export function Document({ msg, media }: { msg: Message; media?: Media }) {
   const ext = fileExtension(main.file_name, main.mime);
   const thumb = readyThumb(msg);
   const done = main.state === 'done';
+  const play = done && msg.kind === 'document' && displayKind(msg) === 'video' ? onOpen : undefined;
+  const name = main.file_name || kindLabel(msg.kind);
+  const iconClass = `File-icon${thumb ? ' with-thumb' : ''}`;
+  const iconStyle = { '--file-color': fileColor(ext) };
   const status = inlineStatus(main, progress);
   const tile = (
     <>
@@ -25,30 +29,34 @@ export function Document({ msg, media }: { msg: Message; media?: Media }) {
         {main.state === 'pending' && progress && <ProgressRing value={progressFraction(progress)} size={36} />}
         {main.state === 'pending' && !progress && <Clock size={24} />}
         {(main.state === 'failed' || main.state === 'too_large') && <CircleAlert size={24} />}
-        {done && <Download size={24} class="File-download" />}
+        {play ? <Play size={23} fill="currentColor" /> : done && <Download size={24} class="File-download" />}
       </span>
     </>
   );
   return (
     <div class="File">
-      {done ? (
+      {play ? (
+        <button type="button" class={iconClass} style={iconStyle} aria-label={`播放 ${name}`} onClick={play}>
+          {tile}
+        </button>
+      ) : done ? (
         <a
-          class={`File-icon${thumb ? ' with-thumb' : ''}`}
-          style={{ '--file-color': fileColor(ext) }}
+          class={iconClass}
+          style={iconStyle}
           href={mediaUrl(main.id, true)}
           download={main.file_name || undefined}
-          aria-label={`下载 ${main.file_name || kindLabel(msg.kind)}`}
+          aria-label={`下载 ${name}`}
         >
           {tile}
         </a>
       ) : (
-        <div class={`File-icon${thumb ? ' with-thumb' : ''} not-ready`} style={{ '--file-color': fileColor(ext) }}>
+        <div class={`${iconClass} not-ready`} style={iconStyle}>
           {tile}
         </div>
       )}
       <div class="File-info">
         <div class="File-title" title={main.file_name}>
-          {main.file_name || kindLabel(msg.kind)}
+          {name}
         </div>
         <div class="File-subtitle">
           {status ? (
